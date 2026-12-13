@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>World Online</title>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{--bg:#0b1220;--panel:#141d30;--ink:#e8edf7;--mut:#8b97b3;--acc:#3b82f6;--red:#dc2626;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;overflow:auto}
+.hid{display:none!important}
+h1{font-size:52px;letter-spacing:10px;margin:0;background:linear-gradient(90deg,#60a5fa,#34d399);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{margin:0}
+button{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:600;cursor:pointer}
+button.sec{background:#2a3855}
+button.red{background:var(--red)}
+.big{width:260px}
+.form{width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px}
+.form label{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--mut);font-size:14px;flex-wrap:wrap}
+input,select{background:var(--panel);color:var(--ink);border:1px solid #2a3855;border-radius:8px;padding:8px;font-size:15px}
+input[type=color]{padding:0;width:44px;height:34px}
+input[type=range]{padding:0}
+#sc{display:flex;gap:6px;flex-wrap:wrap}
+#fp{border:2px solid #2a3855;border-radius:6px;align-self:center}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#game{position:absolute;inset:0}
+#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#hud{position:absolute;top:8px;left:8px;right:8px;background:#141d30e6;border-radius:12px;padding:8px 10px;display:flex;align-items:center;gap:10px}
+#hud b{font-size:15px}
+#hStats{font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 10px}
+#panel{position:absolute;left:8px;right:8px;bottom:8px;background:#141d30f2;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;max-height:42%;overflow:auto}
+#acts,.bs{display:flex;flex-wrap:wrap;gap:6px}
+#acts button,.bs button{padding:8px 10px;font-size:13px;background:#1f2e4d}
+#acts button.red,.bs button.red{background:var(--red)}
+#acts button.sec,.bs button.sec{background:#2a3855}
+#info{display:flex;flex-direction:column;gap:8px}
+#info .top{display:flex;align-items:center;gap:10px}
+#info .i{flex:1;font-size:14px}
+small,.news{color:var(--mut);font-size:12px}
+#offers{position:absolute;top:124px;left:8px;right:8px;background:#141d30;border:2px solid var(--acc);border-radius:12px;padding:10px;display:flex;align-items:center;gap:10px;z-index:4}
+#offers .i{flex:1}
+#toast{position:absolute;top:70px;left:50%;transform:translateX(-50%);background:#000d;padding:8px 14px;border-radius:10px;font-size:14px;max-width:90%;text-align:center;pointer-events:none;opacity:0;transition:opacity .3s;z-index:9}
+#end{background:#000b;z-index:5;text-align:center}
+#lobby ul{list-style:none;padding:0;margin:0;text-align:center}
+#lobby li{padding:4px}
+.code{font-size:34px;letter-spacing:6px;font-weight:700;color:#34d399}
+</style></head>
+<body>
+
+<div id="menu" class="scr"><h1>WORLD</h1><p style="color:var(--mut);margin:0 0 12px">Онлайн-стратегия для друзей</p>
+<button id="bHost" class="big">Создать комнату</button>
+<button id="bJoin" class="big sec">Войти по коду</button></div>
+
+<div id="join" class="scr hid"><h2>Вход в комнату</h2><div class="form">
+<label>Код комнаты<input id="jCode" maxlength="6" placeholder="ABC123" style="text-transform:uppercase"></label>
+<div class="row"><button id="bJBack" class="sec">Назад</button><button id="bJNext">Дальше</button></div></div></div>
+
+<div id="create" class="scr hid"><h2>Ваша страна</h2><div class="form">
+<label>Название<input id="cName" maxlength="20" value="Новария"></label>
+<canvas id="fp" width="240" height="160"></canvas>
+<label>Полоски<select id="fo"><option value="h">Горизонтальные</option><option value="v">Вертикальные</option></select></label>
+<label>Количество: <span id="fnv">3</span><input id="fn" type="range" min="1" max="5" value="3"></label>
+<label>Цвета полосок</label><div id="sc"></div>
+<label>Цвет фона<input id="fbg" type="color" value="#ffffff"></label>
+<label>Фигура<select id="fs"><option value="none">Нет</option><option value="circle">Круг</option><option value="triangle">Треугольник</option><option value="square">Квадрат</option><option value="star" selected>Звезда</option><option value="diamond">Ромб</option><option value="cross">Крест</option></select></label>
+<label>Цвет фигуры<input id="fsc" type="color" value="#f7b801"></label>
+<label>Цвет территорий<input id="ct" type="color" value="#e63946"></label>
+<div class="row"><button id="bCBack" class="sec">Назад</button><button id="bCGo">Дальше</button></div></div></div>
+
+<div id="lobby" class="scr hid"><h2>Комната</h2><div style="color:var(--mut)">Код для друзей:</div>
+<div class="code" id="lCode"></div><ul id="lList"></ul><p id="lMsg" style="color:var(--mut)"></p>
+<div class="row"><button id="bStart" class="big">Старт</button><button id="bLeave" class="sec">Выйти</button></div></div>
+
+<div id="game" class="hid"><canvas id="map"></canvas>
+<div id="hud"><canvas id="hf" width="60" height="40"></canvas><div style="min-width:0;flex:1"><b id="hName"></b><div id="hStats"></div></div></div>
+<div id="offers" class="hid"></div>
+<div id="toast"></div>
+<div id="panel"><div id="acts"></div><div id="info" class="hid"></div><div class="news" id="news"></div></div></div>
+
+<div id="end" class="scr hid"><h2 id="eT"></h2><button id="eB" class="big">В меню</button></div>
+
+<script>
+const W=160,H=100,S=10,N=24,NS=16,MAXT=20,DELAY=[0,1200,600,300];
+const NAMES=["Аркадия","Борея","Вальдория","Гелиос","Дракония","Эльбрус","Заркан","Ирида","Касьян","Лотария","Мерида","Остара","Пандея","Рудния","Сильвия"];
+const SHAPES=["circle","triangle","square","star","diamond","cross"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=n=>Math.floor(Math.random()*n);
+const enc=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s);};
+const dec=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};
+const fCost=c=>100+60*c.fac, tCost=c=>150+100*c.tech, aCost=()=>60;
+const pw=c=>c.army*(1+.08*c.tech)+2;
+
+let G=null,own=null,me=-1,isHost=false,peer=null,hostConn=null,players=[],code='',myCountry=null,sel=null,acc=0,dirty=true,lastNews=0,createMode='host',tickT=null,isGameShown=false;
+const cv=$('map'),cx=cv.getContext('2d');
+const oc=document.createElement('canvas');oc.width=W*S;oc.height=H*S;const ox=oc.getContext('2d');
+let V={x:0,y:0,k:1};
+
+function show(id){['menu','join','create','lobby','game','end'].forEach(s=>$(s).classList.toggle('hid',s!==id));}
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>t.style.opacity=0,2800);}
+
+/* ---------- Flag editor ---------- */
+function drawFlag(c,w,h,f){
+ c.fillStyle=f.bg;c.fillRect(0,0,w,h);const n=f.n||1;
+ for(let i=0;i<n;i++){c.fillStyle=f.cols[i]||'#888';
+  if(f.o==='h')c.fillRect(0,i*h/n,w,h/n+1);else c.fillRect(i*w/n,0,w/n+1,h);}
+ if(f.shape==='none')return;
+ const x=w/2,y=h/2,r=Math.min(w,h)*.3;c.fillStyle=f.sc;c.beginPath();
+ if(f.shape==='circle')c.arc(x,y,r,0,7);
+ else if(f.shape==='triangle'){c.moveTo(x,y-r);c.lineTo(x+r,y+r*.8);c.lineTo(x-r,y+r*.8);}
+ else if(f.shape==='square')c.rect(x-r*.85,y-r*.85,r*1.7,r*1.7);
+ else if(f.shape==='diamond'){c.moveTo(x,y-r*1.2);c.lineTo(x+r,y);c.lineTo(x,y+r*1.2);c.lineTo(x-r,y);}
+ else if(f.shape==='cross'){const t=r*.35;c.rect(x-t,y-r,t*2,r*2);c.rect(x-r,y-t,r*2,t*2);}
+ else for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r*1.3;c[i?'lineTo':'moveTo'](x+Math.cos(a)*rr,y+Math.sin(a)*rr);}
+ c.closePath();c.fill();
+}
+function readFlag(){const n=+$('fn').value;return{o:$('fo').value,n,cols:[...$('sc').children].slice(0,n).map(i=>i.value),bg:$('fbg').value,shape:$('fs').value,sc:$('fsc').value};}
+function previewFlag(){drawFlag($('fp').getContext('2d'),240,160,readFlag());}
+function buildStripes(){const old=[...$('sc').children].map(i=>i.value),def=['#d62828','#ffffff','#003049','#f77f00','#2a9d8f'];
+ const n=+$('fn').value;$('sc').innerHTML='';
+ for(let i=0;i<n;i++){const e=document.createElement('input');e.type='color';e.value=old[i]||def[i];e.oninput=previewFlag;$('sc').appendChild(e);}
+ $('fnv').textContent=n;previewFlag();}
+['fo','fbg','fs','fsc'].forEach(i=>$(i).oninput=previewFlag);
+$('fn').oninput=buildStripes;
+function randFlag(){const c=()=>`hsl(${rnd(360)},${55+rnd(35)}%,${35+rnd(30)}%)`;const cols=[c(),c(),c(),c(),c()];
+ return{o:Math.random()<.5?'h':'v',n:1+rnd(5),cols,bg:c(),shape:Math.random()<.4?'none':SHAPES[rnd(6)],sc:c()};}
+
+/* ---------- Map ---------- */
+function gen(){
+ const o=new Uint8Array(W*H),seeds=[],cw=W/4,ch=H/4,p=[...Array(6)].map(()=>Math.random()*20);
+ for(let i=0;i<NS;i++)seeds.push({x:(i%4+.2+Math.random()*.6)*cw,y:(Math.floor(i/4)+.2+Math.random()*.6)*ch,w:.6+Math.random()*1.1});
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  let b=0,bd=1e9;
+  for(let i=0;i<NS;i++){const s=seeds[i],dx=x-s.x,dy=y-s.y,d=Math.hypot(dx,dy)*(1+.28*Math.sin(Math.atan2(dy,dx)*3+i*2+x*.06))/s.w;if(d<bd){bd=d;b=i;}}
+  const lake=Math.sin(x*.1+p[0])*Math.sin(y*.12+p[1])+.3*Math.sin(x*.23+y*.17+p[2]);
+  o[y*W+x]=lake>.8?255:b;}
+ seeds.forEach((s,i)=>{o[Math.round(s.y)*W+Math.round(s.x)]=i;});
+ return o;
+}
+function scan(){
+ const cnt=Array(N).fill(0),sx=Array(N).fill(0),sy=Array(N).fill(0),adj=new Uint8Array(N*N),fr={};
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const i=y*W+x,o=own[i];if(o>=N)continue;cnt[o]++;sx[o]+=x;sy[o]+=y;
+  for(const[nx,ny]of[[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){
+   if(nx<0||ny<0||nx>=W||ny>=H)continue;const j=ny*W+nx,n=own[j];
+   if(n>=N||n===o)continue;adj[o*N+n]=1;adj[n*N+o]=1;(fr[o*N+n]||(fr[o*N+n]=[])).push(j);}}
+ return{cnt,sx,sy,adj,fr};
+}
+
+/* ---------- Game logic (host) ---------- */
+function mk(id,name,color,flag,human){return{id,name,color,flag,human,gold:100,fac:1,army:20,tech:0,cells:0,war:{},ally:{},alive:true,dormant:false};}
+function news(t,imp){G.newsN++;G.news.push({n:G.newsN,t,imp:!!imp});if(G.news.length>30)G.news.shift();}
+function declare(a,b){const A=G.c[a],B=G.c[b];if(A.ally[b]||A.war[b]!==undefined)return;A.war[b]=0;B.war[a]=0;news(`${A.name} объявила войну ${B.name}`,A.human||B.human);}
+function peace(a,b){delete G.c[a].war[b];delete G.c[b].war[a];news(`Мир: ${G.c[a].name} и ${G.c[b].name}`,G.c[a].human||G.c[b].human);}
+function alliance(a,b){if(G.c[a].war[b]!==undefined)return;G.c[a].ally[b]=1;G.c[b].ally[a]=1;news(`Союз: ${G.c[a].name} и ${G.c[b].name}`,G.c[a].human||G.c[b].human);}
+function breakA(a,b){delete G.c[a].ally[b];delete G.c[b].ally[a];news(`Союз разорван: ${G.c[a].name} и ${G.c[b].name}`,G.c[a].human||G.c[b].human);}
+function offer(from,to,type){if(G.offers.some(o=>o.from===from&&o.to===to&&o.type===type))return;G.offN++;G.offers.push({oid:G.offN,from,to,type,exp:G.day+4});}
+function acceptOffer(o){const A=G.c[o.from],B=G.c[o.to];if(!A.alive||!B.alive)return;
+ if(o.type==='peace'){if(B.war[o.from]!==undefined)peace(o.from,o.to);}
+ else if(B.war[o.from]===undefined&&!B.ally[o.from])alliance(o.from,o.to);}
+function procPend(){
+ G.pend=G.pend.filter(q=>{
+  if(G.day<q.t)return true;
+  const A=G.c[q.from],B=G.c[q.to];if(!A.alive||!B.alive)return false;
+  if(B.human){offer(q.from,q.to,q.type);return false;}
+  let ok;
+  if(q.type==='peace')ok=A.war[q.to]!==undefined&&(pw(B)<pw(A)*1.1||A.war[q.to]>30||Math.random()<.3);
+  else ok=A.war[q.to]===undefined&&!A.ally[q.to]&&Math.random()<.5;
+  if(ok){q.type==='peace'?peace(q.from,q.to):alliance(q.from,q.to);}
+  else news(`${B.name} отклонила предложение ${A.name}`,A.human);
+  return false;});
+}
+function aiStep(c){
+ if(Math.random()<.12){const r=Math.random(),fc=fCost(c),tc=tCost(c);
+  if(r<.3&&c.gold>fc){c.gold-=fc;c.fac++;}
+  else if(r<.5&&c.tech<MAXT&&c.gold>tc){c.gold-=tc;c.tech++;}
+  else if(c.gold>aCost()){c.gold-=aCost();c.army+=10;}}
+ const wars=Object.keys(c.war).map(Number);
+ if(G.day>25&&!wars.length&&Math.random()<.04){
+  let best=-1,bp=1e9;
+  for(const n of G.c)if(n.alive&&n.id!==c.id&&G.sc.adj[c.id*N+n.id]&&!c.ally[n.id]&&pw(n)<bp){bp=pw(n);best=n.id;}
+  if(best>=0&&(pw(c)>bp*1.1||Math.random()<.1))declare(c.id,best);}
+ for(const k of wars){
+  if(!G.c[k].alive){delete c.war[k];continue;}
+  if(c.war[k]>30&&Math.random()<.02){peace(c.id,k);break;}
+  if(G.c[k].human&&c.war[k]>20&&Math.random()<.03){offer(c.id,k,'peace');break;}}
+ if(G.day>10&&Math.random()<.01){const hs=G.c.filter(h=>h.human&&h.alive&&c.war[h.id]===undefined&&!c.ally[h.id]);if(hs.length)offer(c.id,hs[rnd(hs.length)].id,'ally');}
+ if(G.day>10&&Math.random()<.01){const as=G.c.filter(a=>!a.human&&a.alive&&a.id!==c.id&&c.war[a.id]===undefined&&!c.ally[a.id]);if(as.length)alliance(c.id,as[rnd(as.length)].id);}
+}
+function take(list,victim,att,k){if(!list||!list.length)return;for(let j=0;j<k;j++){const i=list[rnd(list.length)];if(own[i]===victim)own[i]=att;}}
+function fight(a,b){
+ const A=G.c[a],B=G.c[b],pa=pw(A),pb=pw(B),r=pa/(pa+pb),fa=G.sc.fr[a*N+b],fb=G.sc.fr[b*N+a];
+ if(Math.random()<r)take(fa,b,a,2+rnd(1+Math.round(r*8)));
+ else take(fb,a,b,2+rnd(1+Math.round((1-r)*8)));
+ A.army=Math.max(0,A.army-pb*.004*(.5+Math.random()));
+ B.army=Math.max(0,B.army-pa*.004*(.5+Math.random()));
+}
+function revolt(s){
+ const c=G.c[s],h=G.hist[s],cand=[];
+ for(let i=0;i<h.length;i++)if(h[i]&&own[i]<N)cand.push(i);
+ if(!cand.length)return;
+ const start=cand[rnd(cand.length)],q=[start],seen=new Set([start]),pick=[],lim=25+rnd(20);
+ while(q.length&&pick.length<lim){
+  const i=q.shift();pick.push(i);const x=i%W,y=(i/W)|0;
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){
+   const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const j=ny*W+nx;
+   if(!seen.has(j)&&h[j]&&own[j]<N){seen.add(j);q.push(j);}}}
+ pick.forEach(i=>own[i]=s);
+ Object.assign(c,{alive:true,gold:60,army:15,fac:1,tech:Math.floor(c.tech/2),war:{},ally:{}});
+ for(const o of G.c){delete o.war[s];delete o.ally[s];}
+ news(`${c.name} подняла восстание!`,true);
+}
+function joinLate(conn,raw){
+ if(G.over!==-1)return conn.send({type:'err',msg:'Игра уже завершена'});
+ const c=sanitizeCountry(raw);
+ const slot=G.c.findIndex(x=>x.dormant&&!x.alive);
+ if(slot<0)return conn.send({type:'err',msg:'Мест больше нет'});
+ const vics=G.c.filter(x=>x.alive&&x.cells>=8);
+ if(!vics.length)return conn.send({type:'err',msg:'Некого захватить'});
+ const v=vics[rnd(vics.length)];
+ const border=[];
+ for(let i=0;i<own.length;i++)if(own[i]===v.id){
+  const x=i%W,y=(i/W)|0;
+  if([[x+1,y],[x-1,y],[x,y+1],[x,y-1]].some(([a,b])=>a>=0&&b>=0&&a<W&&b<H&&own[b*W+a]!==v.id))border.push(i);}
+ const start=border.length?border[rnd(border.length)]:-1;
+ if(start<0)return conn.send({type:'err',msg:'Не удалось найти границу'});
+ const lim=Math.max(3,Math.min(40,Math.floor(v.cells*.25)));
+ const q=[start],seen=new Set([start]),pick=[];
+ while(q.length&&pick.length<lim){
+  const i=q.shift();pick.push(i);const x=i%W,y=(i/W)|0;
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){
+   const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const j=ny*W+nx;
+   if(!seen.has(j)&&own[j]===v.id){seen.add(j);q.push(j);}}}
+ pick.forEach(i=>own[i]=slot);
+ v.cells-=pick.length;
+ const nc=G.c[slot];
+ Object.assign(nc,{name:c.name,color:c.color,flag:c.flag,human:true,alive:true,dormant:false,gold:60,army:15,fac:1,tech:0,war:{},ally:{},cells:pick.length});
+ G.hist[slot]=new Uint8Array(W*H);pick.forEach(i=>G.hist[slot][i]=1);
+ players.push({conn,c,id:slot});
+ G.sc=scan();
+ news(`${nc.name} появилась: откололась от ${v.name}`,true);
+ dirty=true;
+ conn.send(view(slot));
+ broadcast();noteNews();
+}
+function tick(){
+ G.day++;G.sc=scan();
+ for(const c of G.c)if(c.alive){
+  c.gold=Math.max(0,c.gold+(c.cells*.02+c.fac*3)*(1+.03*c.tech)-c.army*.01);
+  c.army+=c.cells*.001+c.fac*.15;}
+ for(const c of G.c)if(c.alive&&!c.human)aiStep(c);
+ procPend();
+ for(let a=0;a<N;a++)for(let b=a+1;b<N;b++)if(G.c[a].alive&&G.c[b].alive&&G.c[a].war[b]!==undefined)fight(a,b);
+ for(const c of G.c)for(const k in c.war)c.war[k]++;
+ const cn=Array(N).fill(0);for(const o of own)if(o<N)cn[o]++;
+ for(const c of G.c){
+  c.cells=cn[c.id];
+  if(c.alive&&!c.cells){
+   c.alive=false;
+   for(const k in c.war)delete G.c[k].war[c.id];
+   for(const k in c.ally)delete G.c[k].ally[c.id];
+   c.war={};c.ally={};news(`${c.name} пала`,c.human);}}
+ for(const c of G.c)if(c.human&&c.alive){const h=G.hist[c.id];for(let i=0;i<own.length;i++)if(own[i]===c.id)h[i]=1;}
+ G.offers=G.offers.filter(o=>G.day<=o.exp&&G.c[o.from].alive&&G.c[o.to].alive);
+ const al=G.c.filter(c=>c.alive);
+ if(al.length<=1)G.over=al.length?al[0].id:-2;
+ dirty=true;broadcast();noteNews();
+ if(G.over!==-1)endScreen();else{draw();ui();}
+}
+
+/* ---------- Player actions (applied on host) ---------- */
+function tell(s,text){
+ if(s===me){toast(text);return;}
+ const p=players.find(x=>x.id===s);if(p&&p.conn.open)p.conn.send({type:'msg',text});
+}
+function applyAct(s,m){
+ const p=G.c[s];if(!p)return;
+ if(m.a==='speed'){if(s===me)G.speed=m.v;}
+ else if(m.a==='revolt'){if(!p.alive&&p.human)revolt(s);}
+ else if(p.alive){
+  const t=G.c[m.to];
+  if(m.a==='self'){
+   const k=m.k,cost=k==='f'?fCost(p):k==='t'?tCost(p):aCost();
+   if(k==='t'&&p.tech>=MAXT)tell(s,'Максимум технологий');
+   else if(p.gold<cost)tell(s,'Не хватает денег');
+   else{p.gold-=cost;if(k==='f')p.fac++;else if(k==='t')p.tech++;else p.army+=10;}
+  }
+  else if(m.a==='buy'&&t&&t.alive&&!t.human&&t.war[s]===undefined){
+   const k=m.k,ok=k==='a'?t.army>=30:k==='f'?t.fac>1:t.tech>=1;
+   const price=k==='a'?aCost():Math.round((k==='f'?fCost(p):tCost(p))*1.3);
+   if(!ok)tell(s,`${t.name} не хочет это продавать`);
+   else if(p.gold<price)tell(s,'Не хватает денег');
+   else{p.gold-=price;t.gold+=price;
+    if(k==='a'){t.army-=10;p.army+=10;}else if(k==='f'){t.fac--;p.fac++;}else{t.tech--;p.tech++;}}
+  }
+  else if(m.a==='war'&&t&&t.alive&&m.to!==s&&G.sc.adj[s*N+m.to]&&!p.ally[m.to]&&p.war[m.to]===undefined)declare(s,m.to);
+  else if(m.a==='peace'&&t&&p.war[m.to]!==undefined){
+   if(!G.pend.some(q=>q.from===s&&q.to===m.to&&q.type==='peace'))G.pend.push({from:s,to:m.to,type:'peace',t:G.day+2});
+   tell(s,'Заявка на мир отправлена');}
+  else if(m.a==='ally'&&t&&t.alive&&p.war[m.to]===undefined&&!p.ally[m.to]){
+   if(!G.pend.some(q=>q.from===s&&q.to===m.to&&q.type==='ally'))G.pend.push({from:s,to:m.to,type:'ally',t:G.day+2});
+   tell(s,'Предложение союза отправлено');}
+  else if(m.a==='break'&&p.ally[m.to])breakA(s,m.to);
+  else if(m.a==='accept'||m.a==='decline'){
+   const i=G.offers.findIndex(o=>o.oid===m.oid&&o.to===s);
+   if(i>=0){const o=G.offers.splice(i,1)[0];if(m.a==='accept')acceptOffer(o);}}
+ }
+ dirty=true;broadcast();noteNews();draw();ui();
+}
+function act(a,to,k,oid,v){
+ const m={a,to,k,oid,v};
+ if(isHost)applyAct(me,m);
+ else if(hostConn&&hostConn.open)hostConn.send({type:'act',...m});
+}
+
+/* ---------- Networking ---------- */
+function view(id){return{type:'state',you:id,own:enc(own),day:G.day,speed:G.speed,over:G.over,
+ news:G.news.slice(-8),newsN:G.newsN,offers:G.offers.filter(o=>o.to===id),
+ c:G.c.map(c=>c.id===id?c:{id:c.id,name:c.name,color:c.color,flag:c.flag,human:c.human,alive:c.alive,dormant:c.dormant,cells:c.cells,war:c.war,ally:c.ally,gold:null,army:null,fac:null,tech:null})};}
+function broadcast(){players.forEach(p=>{if(p.id!==undefined&&p.conn.open)p.conn.send(view(p.id));});}
+function sendLobby(){const list=[myCountry.name,...players.map(p=>p.c.name)];players.forEach(p=>{if(p.conn.open)p.conn.send({type:'lobby',list});});renderLobby(list);}
+function renderLobby(list){
+ $('lList').innerHTML=list.map((n,i)=>`<li>${i===0?'👑 ':''}${esc(n)}</li>`).join('');
+ $('lMsg').textContent=`Игроков: ${list.length} из ${NS}`;
+}
+function sanitizeCountry(c){
+ c=c||{};
+ return{name:String(c.name||'Новая страна').slice(0,20),color:String(c.color||'#e63946'),flag:c.flag};
+}
+function onHostMsg(conn,m){
+ if(m.type==='join'){
+  if(G){joinLate(conn,m.c);return;}
+  if(players.length>=NS-1){conn.send({type:'err',msg:'Комната заполнена'});return;}
+  players.push({conn,c:sanitizeCountry(m.c)});sendLobby();
+ }else if(m.type==='act'){
+  const p=players.find(x=>x.conn===conn);
+  if(p&&G&&p.id!==undefined)applyAct(p.id,m);
+ }
+}
+function onHostClose(conn){
+ const p=players.find(x=>x.conn===conn);if(!p)return;
+ players=players.filter(x=>x!==p);
+ if(G&&p.id!==undefined){G.c[p.id].human=false;news(`${G.c[p.id].name} вышла из игры, её ведёт ИИ`,true);dirty=true;broadcast();draw();ui();}
+ else if(!G)sendLobby();
+}
+function hostRoom(){
+ code=Math.random().toString(36).slice(2,8).toUpperCase().padEnd(6,'X');
+ myCountry=readCountry();isHost=true;me=0;
+ peer=new Peer('wrld-'+code);
+ peer.on('open',()=>{$('lCode').textContent=code;$('bStart').classList.remove('hid');$('lMsg').textContent='';show('lobby');sendLobby();});
+ peer.on('connection',conn=>{
+  conn.on('data',m=>onHostMsg(conn,m));
+  conn.on('close',()=>onHostClose(conn));
+ });
+ peer.on('error',e=>toast('Ошибка сети: '+e.type));
+}
+function joinRoom(){
+ code=$('jCode').value.trim().toUpperCase();
+ myCountry=readCountry();isHost=false;me=-1;
+ peer=new Peer();
+ peer.on('open',()=>{
+  hostConn=peer.connect('wrld-'+code,{reliable:true});
+  hostConn.on('open',()=>{
+   hostConn.send({type:'join',c:myCountry});
+   $('lCode').textContent=code;$('bStart').classList.add('hid');
+   $('lMsg').textContent='Ждём, пока хост начнёт игру (или войдём в идущую)';show('lobby');
+  });
+  hostConn.on('data',onClientMsg);
+  hostConn.on('close',()=>{toast('Хост отключился');setTimeout(()=>location.reload(),1800);});
+ });
+ peer.on('error',e=>toast(e.type==='peer-unavailable'?'Комната не найдена':'Ошибка: '+e.type));
+}
+function onClientMsg(m){
+ if(m.type==='lobby')renderLobby(m.list);
+ else if(m.type==='state')onState(m);
+ else if(m.type==='msg')toast(m.text);
+ else if(m.type==='err'){toast(m.msg);setTimeout(()=>location.reload(),1800);}
+}
+function onState(m){
+ me=m.you;own=dec(m.own);
+ G={c:m.c,day:m.day,speed:m.speed,over:m.over,news:m.news,newsN:m.newsN,offers:m.offers};
+ G.sc=scan();
+ if(!isGameShown){isGameShown=true;enterGame();}
+ noteNews();dirty=true;draw();ui();
+ if(G.over!==-1)endScreen();
+}
+
+/* ---------- Creation and start ---------- */
+function readCountry(){return{name:($('cName').value.trim()||'Новая страна').slice(0,20),color:$('ct').value,flag:readFlag()};}
+function openCreate(mode){
+ createMode=mode;$('bCGo').textContent=mode==='host'?'Создать комнату':'Войти';
+ buildStripes();show('create');
+}
+function startGame(){
+ if(!isHost)return;
+ const others=players.slice(0,NS-1);
+ const hum=[myCountry,...others.map(p=>p.c)];
+ others.forEach((p,i)=>p.id=i+1);
+ own=gen();
+ G={c:[],day:0,speed:1,news:[],newsN:0,offers:[],offN:0,pend:[],over:-1,hist:[]};
+ const names=[...NAMES].sort(()=>Math.random()-.5);let ai=0;
+ for(let i=0;i<N;i++){
+  if(i<hum.length){G.c.push(mk(i,hum[i].name,hum[i].color,hum[i].flag,true));G.hist[i]=new Uint8Array(W*H);}
+  else if(i<NS){G.c.push(mk(i,names[ai++],`hsl(${(i*47+rnd(20))%360},${45+rnd(25)}%,${38+rnd(15)}%)`,randFlag(),false));}
+  else{const d=mk(i,'Резерв','#555',randFlag(),false);d.alive=false;d.dormant=true;d.cells=0;G.c.push(d);}
+ }
+ G.sc=scan();
+ G.c.forEach(c=>c.cells=G.sc.cnt[c.id]);
+ lastNews=0;news('Игра началась',true);
+ isGameShown=true;enterGame();startLoop();
+ broadcast();noteNews();
+}
+function enterGame(){show('game');resize();G.sc=scan();setupCam();dirty=true;draw();ui();}
+function setupCam(){
+ const r=cv.getBoundingClientRect(),n=G.sc.cnt[me]||1;
+ const k=Math.max(r.width/(W*S),r.height/(H*S))*1.6;
+ V.k=k;V.x=r.width/2-(G.sc.sx[me]/n+.5)*S*k;V.y=r.height/2-(G.sc.sy[me]/n+.5)*S*k;
+}
+function resize(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;}
+window.addEventListener('resize',()=>{if(G&&isGameShown){resize();draw();}});
+function startLoop(){
+ clearInterval(tickT);acc=0;
+ tickT=setInterval(()=>{
+  if(!G||!isHost||G.over!==-1||!G.speed)return;
+  acc+=100;if(acc>=DELAY[G.speed]){acc=0;tick();}},100);
+}
+function noteNews(){
+ if(!G)return;
+ const nw=G.news.filter(x=>x.n>lastNews&&x.imp);
+ if(nw.length)toast(nw[nw.length-1].t);
+ lastNews=G.newsN;
+}
+function endScreen(){
+ const w=G.over;
+ $('eT').textContent=w===-2?'Никто не выжил':w===me?'🌍 Вы победили!':`🏁 Победила: ${G.c[w].name}`;
+ show('end');
+}
+$('eB').onclick=()=>location.reload();
+
+/* ---------- UI ---------- */
+function ui(){
+ if(!G||me<0)return;
+ const p=G.c[me];
+ $('hName').textContent=p.name+(isHost?' · хост':'');
+ $('hStats').innerHTML=[`💰${p.gold|0}$`,`🏭${p.fac}`,`🪖${p.army|0}`,`🔬${p.tech}`,`🗺${p.cells}`,`📅${G.day}`].map(x=>`<span>${x}</span>`).join('');
+ drawFlag($('hf').getContext('2d'),60,40,p.flag);
+ let a='';
+ if(p.alive)a+=`<button data-a="self" data-k="f">🏭 Завод ${fCost(p)}$</button><button data-a="self" data-k="a">🪖 +10 · 60$</button><button data-a="self" data-k="t">${p.tech>=MAXT?'🔬 Макс':'🔬 Тех '+tCost(p)+'$'}</button>`;
+ else a+=`<button class="red" data-a="revolt">✊ Поднять восстание</button>`;
+ if(isHost)a+=`<button class="sec" data-a="speed">${['⏸','▶','⏩','⏭'][G.speed]}</button>`;
+ else a+=`<small>Скорость: ${['пауза','×1','×2','×3'][G.speed]}</small>`;
+ $('acts').innerHTML=a;
+ renderOffers();renderSel();
+ $('news').innerHTML=G.news.slice(-3).map(n=>esc(n.t)).join('<br>');
+}
+function renderOffers(){
+ const o=G.offers.find(x=>x.to===me),e=$('offers');
+ if(!o){e.classList.add('hid');e.innerHTML='';return;}
+ const f=G.c[o.from];e.classList.remove('hid');
+ e.innerHTML=`<canvas id="of" width="60" height="40"></canvas><div class="i"><b>${esc(f.name)}</b><br><small>предлагает ${o.type==='peace'?'мир':'союз'}</small></div><div class="bs"><button data-y="1" data-o="${o.oid}">Принять</button><button class="sec" data-y="0" data-o="${o.oid}">Отклонить</button></div>`;
+ drawFlag($('of').getContext('2d'),60,40,f.flag);
+}
+function renderSel(){
+ const e=$('info');
+ if(sel===null||sel===me||!G.c[sel]){e.classList.add('hid');return;}
+ e.classList.remove('hid');
+ const c=G.c[sel],p=G.c[me],war=p.war[sel]!==undefined,al=p.ally[sel]!==undefined,v=x=>x==null?'?':x|0;
+ let b='';
+ if(p.alive&&c.alive){
+  if(war)b+=`<button data-a="peace">🕊 Предложить мир</button>`;
+  else if(al)b+=`<button class="sec" data-a="break">Разорвать союз</button>`;
+  else{
+   if(G.sc.adj[me*N+sel])b+=`<button class="red" data-a="war">⚔ Война</button>`;
+   b+=`<button data-a="ally">🤝 Союз</button>`;}
+  if(!c.human&&!war)b+=`<button class="sec" data-a="buy" data-k="a">🪖 +10 · 60$</button><button class="sec" data-a="buy" data-k="f">🏭 ${Math.round(fCost(p)*1.3)}$</button><button class="sec" data-a="buy" data-k="t">🔬 ${Math.round(tCost(p)*1.3)}$</button>`;
+ }
+ e.innerHTML=`<div class="top"><canvas id="sf" width="48" height="32"></canvas><div class="i"><b>${esc(c.name)}</b>${c.human?' · игрок':''}<br><small>🗺${c.cells}${c.alive?'':' · пала'}${war?' · ВОЙНА':''}${al?' · СОЮЗ':''}</small><br><small>💰${v(c.gold)} 🪖${v(c.army)} 🏭${v(c.fac)} 🔬${v(c.tech)}</small></div></div><div class="bs">${b}</div>`;
+ drawFlag($('sf').getContext('2d'),48,32,c.flag);
+}
+$('acts').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
+ if(a==='speed')act('speed',null,null,null,(G.speed+1)%4);
+ else if(a==='revolt')act('revolt');
+ else act('self',null,b.dataset.k);
+};
+$('info').onclick=e=>{
+ const b=e.target.closest('button');if(!b||sel===null)return;const a=b.dataset.a,t=sel;
+ if(a==='buy')act('buy',t,b.dataset.k);
+ else if(a==='war')act('war',t);
+ else if(a==='peace')act('peace',t);
+ else if(a==='ally')act('ally',t);
+ else if(a==='break')act('break',t);
+};
+$('offers').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ act(b.dataset.y==='1'?'accept':'decline',null,null,+b.dataset.o);
+};
+
+/* ---------- Map view ---------- */
+function frontFlags(){
+ for(let a=0;a<N;a++)for(let b=a+1;b<N;b++){
+  if(G.c[a].war[b]===undefined)continue;
+  [[G.sc.fr[a*N+b],b],[G.sc.fr[b*N+a],a]].forEach(([list,side])=>{
+   if(!list||!list.length)return;
+   const step=Math.max(1,Math.ceil(list.length/10));
+   for(let k=0;k<list.length;k+=step){
+    const i=list[k],x=(i%W)*S,y=((i/W)|0)*S;
+    ox.save();ox.translate(x-S*.3,y-S*.2);
+    ox.fillStyle='#222';ox.fillRect(0,0,.8,S*1.4);
+    ox.translate(.8,0);drawFlag(ox,S*1.6,S*1.1,G.c[side].flag);
+    ox.strokeStyle='#000';ox.lineWidth=.5;ox.strokeRect(0,0,S*1.6,S*1.1);
+    ox.restore();}
+  });
+ }
+}
+function render(){
+ ox.fillStyle='#0e2a47';ox.fillRect(0,0,W*S,H*S);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const o=own[y*W+x];if(o>=N)continue;
+  ox.fillStyle=G.c[o].color;ox.fillRect(x*S,y*S,S,S);
+  if(o===sel){ox.fillStyle='rgba(255,255,255,.28)';ox.fillRect(x*S,y*S,S,S);}}
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const o=own[y*W+x];
+  for(const[dx,dy]of[[1,0],[0,1]]){
+   const nx=x+dx,ny=y+dy;if(nx>=W||ny>=H)continue;const n=own[ny*W+nx];if(n===o)continue;
+   const war=o<N&&n<N&&G.c[o].war[n]!==undefined;
+   ox.fillStyle=war?'#ff3b3b':'rgba(0,0,0,.55)';const t=war?3:2;
+   dx?ox.fillRect(x*S+S-t/2,y*S,t,S):ox.fillRect(x*S,y*S+S-t/2,S,t);}}
+ frontFlags();
+ const sc=G.sc;ox.textAlign='center';ox.lineJoin='round';
+ for(const c of G.c){
+  if(!c.alive||!sc.cnt[c.id])continue;
+  const n=sc.cnt[c.id],mx=(sc.sx[c.id]/n+.5)*S,my=(sc.sy[c.id]/n+.5)*S,fs=6+Math.sqrt(n)*.45;
+  ox.save();ox.translate(mx-fs*1.1,my-fs*1.7);drawFlag(ox,fs*2.2,fs*1.4,c.flag);
+  ox.strokeStyle='#000';ox.lineWidth=.8;ox.strokeRect(0,0,fs*2.2,fs*1.4);ox.restore();
+  ox.font=`bold ${fs}px system-ui`;ox.lineWidth=fs*.2;ox.strokeStyle='rgba(0,0,0,.8)';ox.fillStyle='#fff';
+  ox.strokeText(c.name,mx,my+fs*.5);ox.fillText(c.name,mx,my+fs*.5);}
+ dirty=false;
+}
+function draw(){
+ if(!G||!G.sc)return;
+ if(dirty)render();
+ const d=devicePixelRatio||1;
+ cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#0e2a47';cx.fillRect(0,0,cv.width,cv.height);
+ cx.setTransform(d*V.k,0,0,d*V.k,d*V.x,d*V.y);cx.drawImage(oc,0,0);
+}
+function zoomAt(px,py,f){
+ const r=cv.getBoundingClientRect(),mn=Math.min(r.width/(W*S),r.height/(H*S))*.9,nk=Math.min(5,Math.max(mn,V.k*f));
+ V.x=px-(px-V.x)*nk/V.k;V.y=py-(py-V.y)*nk/V.k;V.k=nk;
+}
+const ptrs=new Map();let moved=0,lastD=0;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved=0;lastD=0;};
+cv.onpointermove=e=>{
+ const p=ptrs.get(e.pointerId);if(!p)return;const r=cv.getBoundingClientRect();
+ if(ptrs.size===1){V.x+=e.clientX-p[0];V.y+=e.clientY-p[1];moved+=Math.abs(e.clientX-p[0])+Math.abs(e.clientY-p[1]);ptrs.set(e.pointerId,[e.clientX,e.clientY]);}
+ else{
+  ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved+=10;
+  const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+  if(lastD)zoomAt((a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top,d/lastD);
+  lastD=d;}
+ draw();};
+cv.onpointerup=cv.onpointercancel=e=>{
+ if(ptrs.size===1&&moved<8&&e.type==='pointerup'&&G){
+  const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left-V.x)/V.k/S),y=Math.floor((e.clientY-r.top-V.y)/V.k/S);
+  if(x>=0&&y>=0&&x<W&&y<H){const o=own[y*W+x];sel=o<N?o:null;dirty=true;ui();draw();}}
+ ptrs.delete(e.pointerId);lastD=0;};
+cv.onwheel=e=>{e.preventDefault();const r=cv.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,e.deltaY<0?1.15:1/1.15);draw();};
+
+/* ---------- Menu wiring ---------- */
+$('bHost').onclick=()=>openCreate('host');
+$('bJoin').onclick=()=>show('join');
+$('bJBack').onclick=()=>show('menu');
+$('bJNext').onclick=()=>{
+ if($('jCode').value.trim().length!==6)return toast('Код из 6 символов');
+ openCreate('join');
+};
+$('bCBack').onclick=()=>show(createMode==='host'?'menu':'join');
+$('bCGo').onclick=()=>{
+ if(createMode==='host')hostRoom();else joinRoom();
+};
+$('bStart').onclick=startGame;
+$('bLeave').onclick=()=>location.reload();
+show('menu');
+</script>
+</body></html>
